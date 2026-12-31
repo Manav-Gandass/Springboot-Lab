@@ -9,6 +9,8 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 
 import java.util.List;
 
@@ -50,7 +52,12 @@ class HomeRepairServiceHubApplicationTests {
         RepairRequest savedRequest = repairRequestRepository.save(request);
 
         assertNotNull(savedRequest.getId());
-        assertEquals(1, repairRequestRepository.findByOwner_Id(savedProfile.getId()).size());
+        assertEquals(
+                1,
+                repairRequestRepository
+                        .findByOwner_Id(savedProfile.getId(), PageRequest.of(0, 10, Sort.by(Sort.Direction.ASC, "id")))
+                        .getTotalElements()
+        );
     }
 
     @Test

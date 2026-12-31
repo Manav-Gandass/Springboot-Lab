@@ -1,12 +1,31 @@
 package edu.sst.homerepairservicehub.dto;
 
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
+import jakarta.validation.constraints.Positive;
+import jakarta.validation.constraints.Size;
+
 import java.util.List;
 
 public class RepairRequestReplaceRequest {
 
+    @NotBlank(message = "title is required")
+    @Size(min = 2, max = 100, message = "title must be between 2 and 100 characters")
     private String title;
+
+    @NotBlank(message = "description is required")
+    @Size(min = 5, max = 1000, message = "description must be between 5 and 1000 characters")
     private String description;
-    private List<String> tags;
+
+    @NotNull(message = "tags is required")
+    @Size(max = 10, message = "tags must contain at most 10 items")
+    private List<
+            @NotBlank(message = "each tag must not be blank")
+            @Size(min = 1, max = 40, message = "each tag must be between 1 and 40 characters")
+            String> tags;
+
+    @NotNull(message = "ownerId is required")
+    @Positive(message = "ownerId must be a positive integer")
     private Long ownerId;
 
     public RepairRequestReplaceRequest() {
@@ -17,7 +36,7 @@ public class RepairRequestReplaceRequest {
     }
 
     public void setTitle(String title) {
-        this.title = title;
+        this.title = DtoNormalization.trimIfNotNull(title);
     }
 
     public String getDescription() {
@@ -25,7 +44,7 @@ public class RepairRequestReplaceRequest {
     }
 
     public void setDescription(String description) {
-        this.description = description;
+        this.description = DtoNormalization.trimIfNotNull(description);
     }
 
     public List<String> getTags() {
@@ -33,7 +52,7 @@ public class RepairRequestReplaceRequest {
     }
 
     public void setTags(List<String> tags) {
-        this.tags = tags;
+        this.tags = DtoNormalization.trimTagsIfNotNull(tags);
     }
 
     public Long getOwnerId() {
