@@ -5,14 +5,15 @@ import edu.sst.homerepairservicehub.dto.CustomerProfilePageResponse;
 import edu.sst.homerepairservicehub.dto.CustomerProfilePatchRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileReplaceRequest;
 import edu.sst.homerepairservicehub.dto.CustomerProfileResponse;
+import edu.sst.homerepairservicehub.exception.CustomerProfileNotFoundException;
+import edu.sst.homerepairservicehub.exception.DuplicateCustomerProfileEmailException;
 import edu.sst.homerepairservicehub.model.CustomerProfile;
 import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Optional;
@@ -41,8 +42,7 @@ public class CustomerProfileService {
         profile.setServiceAreaDescription(area);
         profile.setTags(tags);
 
-        CustomerProfile saved = customerProfileRepository.saveAndFlush(profile);
-        return CustomerProfileResponse.from(saved);
+        return CustomerProfileResponse.from(saveWithEmailConflictTranslation(profile, email));
     }
 
     @Transactional(readOnly = true)
@@ -73,8 +73,7 @@ public class CustomerProfileService {
         profile.setServiceAreaDescription(area);
         profile.setTags(tags);
 
-        CustomerProfile saved = customerProfileRepository.saveAndFlush(profile);
-        return CustomerProfileResponse.from(saved);
+        return CustomerProfileResponse.from(saveWithEmailConflictTranslation(profile, email));
     }
 
     public CustomerProfileResponse patch(Long id, CustomerProfilePatchRequest request) {
@@ -97,8 +96,7 @@ public class CustomerProfileService {
             profile.setTags(ServiceSupport.normalizeTags(request.getTags()));
         }
 
-        CustomerProfile saved = customerProfileRepository.saveAndFlush(profile);
-        return CustomerProfileResponse.from(saved);
+        return CustomerProfileResponse.from(saveWithEmailConflictTranslation(profile, profile.getEmail()));
     }
 
     @Transactional(readOnly = true)
@@ -111,18 +109,25 @@ public class CustomerProfileService {
 
     private CustomerProfile findEntityById(Long id) {
         return customerProfileRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Customer profile not found with id: " + id
-                ));
+                .orElseThrow(() -> new CustomerProfileNotFoundException(id));
     }
 
     private void ensureEmailAvailable(String email, Long currentProfileId) {
         Optional<CustomerProfile> existing = customerProfileRepository.findByEmailIgnoreCase(email);
         if (existing.isPresent() && !existing.get().getId().equals(currentProfileId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.CONFLICT,
+            throw new DuplicateCustomerProfileEmailException(
                     "A customer profile with email '" + email + "' already exists"
+            );
+        }
+    }
+
+    private CustomerProfile saveWithEmailConflictTranslation(CustomerProfile profile, String email) {
+        try {
+            return customerProfileRepository.saveAndFlush(profile);
+        } catch (DataIntegrityViolationException ex) {
+            throw new DuplicateCustomerProfileEmailException(
+                    "A customer profile with email '" + email + "' already exists",
+                    ex
             );
         }
     }

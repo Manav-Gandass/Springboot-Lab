@@ -5,16 +5,17 @@ import edu.sst.homerepairservicehub.dto.RepairRequestPageResponse;
 import edu.sst.homerepairservicehub.dto.RepairRequestPatchRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestReplaceRequest;
 import edu.sst.homerepairservicehub.dto.RepairRequestResponse;
+import edu.sst.homerepairservicehub.exception.CustomerProfileNotFoundException;
+import edu.sst.homerepairservicehub.exception.InvalidRequestException;
+import edu.sst.homerepairservicehub.exception.RepairRequestNotFoundException;
 import edu.sst.homerepairservicehub.model.CustomerProfile;
 import edu.sst.homerepairservicehub.model.RepairRequest;
 import edu.sst.homerepairservicehub.repository.CustomerProfileRepository;
 import edu.sst.homerepairservicehub.repository.RepairRequestRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
-import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 
@@ -109,10 +110,7 @@ public class RepairRequestService {
     @Transactional(readOnly = true)
     public RepairRequestPageResponse findByOwnerId(Long ownerId, int page, int size) {
         if (!customerProfileRepository.existsById(ownerId)) {
-            throw new ResponseStatusException(
-                    HttpStatus.NOT_FOUND,
-                    "Customer profile not found with id: " + ownerId
-            );
+            throw new CustomerProfileNotFoundException(ownerId);
         }
         Pageable pageable = ServiceSupport.buildPageable(page, size);
         Page<RepairRequest> result = repairRequestRepository.findByOwner_Id(ownerId, pageable);
@@ -121,20 +119,14 @@ public class RepairRequestService {
 
     private RepairRequest findEntityById(Long id) {
         return repairRequestRepository.findById(id)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Repair request not found with id: " + id
-                ));
+                .orElseThrow(() -> new RepairRequestNotFoundException(id));
     }
 
     private CustomerProfile findOwnerById(Long ownerId) {
         if (ownerId == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "ownerId is required");
+            throw new InvalidRequestException("ownerId is required");
         }
         return customerProfileRepository.findById(ownerId)
-                .orElseThrow(() -> new ResponseStatusException(
-                        HttpStatus.NOT_FOUND,
-                        "Customer profile not found with id: " + ownerId
-                ));
+                .orElseThrow(() -> new CustomerProfileNotFoundException(ownerId));
     }
 }
